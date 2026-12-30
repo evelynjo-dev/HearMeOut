@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HEAR ME OUT — Your Concern, Our Commitment</title><meta name="description" content="HEAR ME OUT, a campus grievance portal."><link rel="stylesheet" href="style.css"></head>
+<body>
+<header id="header"><button class="brand" id="homeLink" type="button"><span class="mark" aria-hidden="true">≋</span><span>hear me out<span class="dot">.</span></span></button><span class="header-label">Campus grievance portal</span><span class="demo-tag" id="headerDemo">Private demo</span></header>
+<main id="app">
+<section id="welcome" class="welcome screen">
+<div class="hero cinematic-hero">
+<video id="heroVideo" class="hero-video" muted loop playsinline preload="auto" poster="campus-story-poster.jpg" aria-hidden="true"><source src="campus-story.mp4" type="video/mp4"></video>
+<div class="video-scrim" aria-hidden="true"></div>
+<div class="hero-title"><h1 aria-label="HEAR ME OUT"><span id="decode" aria-hidden="true">HEAR ME OUT</span></h1><p id="tagline">Your Concern, Our Commitment</p></div>
+<div class="hero-action"><button id="enterPortal" class="enter-button" type="button" hidden>Enter Portal</button><div id="introProgress" class="intro-progress" aria-label="Intro animation loading"><span></span></div></div>
+<button type="button" class="motion-toggle" id="motionToggle" aria-label="Pause background animation">Pause animation</button>
+</div>
+</section>
+<section id="loading" class="loading screen" hidden aria-live="polite" aria-busy="true"><div class="loading-symbol"><span class="mark">≋</span></div><h2>HEAR ME OUT</h2><div class="loading-line"><span></span></div><p>Opening your portal…</p></section>
+<section id="auth" class="auth screen" hidden>
+<div class="auth-visual"><div class="auth-visual-inner"><span class="mark">≋</span><h2>Speak with<br>confidence.</h2><p>Your Concern,<br>Our Commitment.</p></div></div>
+<div class="auth-panel"><div class="auth-inner"><button class="text-button" id="backToLanding" type="button">‹ Back to welcome</button><h1 id="authHeading">Create your account.</h1><p class="muted" id="authSub">Use your institutional email to get started.</p>
+<div class="tabs" role="group" aria-label="Choose account action"><button type="button" class="tab active" id="signupTab" aria-pressed="true">Sign Up</button><button type="button" class="tab" id="loginTab" aria-pressed="false">Login</button></div>
+<form id="authForm">
+<label for="institutionMail">Institution Mail</label><input id="institutionMail" name="email" type="email" required placeholder="demo@ksrce.ac.in" autocomplete="off">
+<div id="nameField"><label for="accountName">Name</label><input id="accountName" name="name" required placeholder="Demo name" autocomplete="off" maxlength="80"></div>
+<label for="accountCategory">Category</label><select id="accountCategory" required><option value="">Select category</option><option value="student">Student</option><option value="faculty">Faculty</option><option value="staff">Staff</option></select>
+<label for="password">Password</label><div class="password-wrap"><input id="password" type="password" required minlength="8" placeholder="At least 8 characters" autocomplete="new-password"><button id="passwordToggle" class="password-toggle" type="button" aria-label="Show password">Show</button></div>
+<div id="otpField" hidden><label for="otpCode">Demo verification code</label><div class="code-row"><input id="otpCode" inputmode="numeric" maxlength="6" placeholder="6-digit code"><button class="small-btn" type="button" id="makeCode">Get demo code</button></div><p class="hint" id="otpHint">No email is sent. Use the displayed fictional code to test the process.</p></div><button id="forgotPassword" type="button" class="text-button" hidden>Forgot password?</button><p id="authError" class="error" role="alert"></p><p id="authNotice" class="success-message" role="status"></p>
+<button id="authSubmit" class="primary" type="submit">Create account</button>
+</form>
+<div class="notice"><strong>Private demonstration</strong><p>Use fictional @ksrce.ac.in accounts and a unique demo password. Sign-up requires no verification code. Account credentials are hashed in SQLite; roles are self-selected and password recovery is not configured. This local application is not connected to the college.</p></div>
+</div></div></section>
+<section id="step" class="step screen" hidden><div class="step-card"><span class="mark large-mark">≋</span><p class="eyebrow">DEMO ACCOUNT</p><h1 id="stepTitle">Welcome.</h1><p class="muted" id="stepSummary"></p><button id="stepInside" type="button" class="primary">Step Inside</button><button id="stepLogout" type="button" class="text-button">Back to login</button></div></section>
+<section id="portal" class="portal screen" hidden><aside><div class="side-brand"><span class="mark">≋</span> HEAR ME OUT</div><div class="profile"><div class="avatar" id="avatar">D</div><div><strong id="profileName"></strong><small id="profileRole"></small></div></div><nav id="portalNav" aria-label="Portal navigation"><button type="button" class="navbtn active" data-view="home">Complaint type</button><button type="button" class="navbtn" data-view="track">Track your concern</button><button type="button" class="navbtn" data-view="notifications">Notifications</button><button type="button" class="navbtn" data-view="review">Review simulation</button><button type="button" class="navbtn" data-view="analytics">Insights</button></nav><button type="button" class="logout" id="logout">Sign out</button></aside><div class="portal-main"><div class="portal-top"><div><span class="eyebrow" id="portalEyebrow">STUDENT PORTAL</span><h1 id="portalTitle">Welcome.</h1></div><span class="demo-tag">Private demo</span></div><div id="portalContent"></div></div></section>
+</main><script src="app.js"></script></body></html>
