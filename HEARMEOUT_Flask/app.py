@@ -8,9 +8,10 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
-from flask import Flask, g, jsonify, request, session, send_from_directory
+from flask import Flask, g, jsonify, request, session, send_from_directory, Response
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.exceptions import RequestEntityTooLarge
+from insights import VALID_DAYS, VALID_TYPES, build_insights, insights_csv
 
 BASE = Path(__file__).resolve().parent
 ROLES = {"student", "faculty", "staff"}
@@ -275,6 +276,20 @@ def create_app(test_config=None):
     @require_login
     def get_workspace():
         return jsonify(records=workspace(), queues=QUEUES)
+
+    @app.get("/api/insights")
+    @app.get("/api/insights/export")
+    @require_login
+    def get_insights():
+        days = request.args.get("days", "all")
+        complaint_type = request.args.get("type", "all")
+        if days not in VALID_DAYS or complaint_type not in VALID_TYPES:
+            return error("Choose a valid reporting period and complaint type.")
+        report = build_insights(workspace(), days, complaint_type, now())
+        if request.path.endswith("/export"):
+            return Response(insights_csv(report), mimetype="text/csv",
+                            headers={"Content-Disposition": 'attachment; filename="hearmeout-insights.csv"'})
+        return jsonify(report)
 
     @app.post("/api/complaints")
     @require_login

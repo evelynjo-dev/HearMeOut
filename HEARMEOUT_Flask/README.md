@@ -36,8 +36,16 @@ On first start, Flask creates `instance/hearmeout.db` (SQLite) and `uploads/` au
 | GET | /api/complaints/<ref_no> | Status, date, type, category and title; authorized full ticket view; 404 if not found |
 | GET | /api/workspace | Own identified tickets and anonymous references in this session |
 | POST | /api/tickets/action | Existing simulated review, feedback, messaging, withdrawal and deletion |
+| GET | /api/insights | Private workspace aggregate analytics; optional days=all/7/30/90 and type=all/common/department |
+| GET | /api/insights/export | Download the same filtered aggregate metrics as CSV |
 
 Review simulation operates only on reports accessible in the current login workspace, not a college-wide staff inbox. Anonymous references must be kept securely; they act as recovery capabilities. Signing out removes anonymous reference history from the session, but the reference can be looked up again. Uploaded files can contain identifying details; use only fictional examples.
+
+## Workspace insights
+
+Open **Insights** from the portal navigation. Filter by submission date (rolling UTC periods) or complaint type and download the aggregated data as CSV for spreadsheet analysis. Counts cover only tickets accessible in the signed-in workspace, including anonymous references looked up in the current session. No individual references, names, descriptions, messages or evidence are exported.
+
+Resolution rate = resolved / non-withdrawn reports. Average resolution time is measured from submission to the latest recorded status transition of currently resolved reports with usable history. Overdue awaiting review counts active reports still in Submitted status after the review deadline. Monthly submission counts use UTC. Missing rates, timing or feedback averages are shown as unavailable rather than zero.
 
 ## Test
 

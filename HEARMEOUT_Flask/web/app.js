@@ -101,6 +101,73 @@ $('portalContent').innerHTML='<div class="local-label"><strong>Local reviewer si
 $('reviewQueue').onchange=()=>{if($('reviewQueue').value){reviewQueue=$('reviewQueue').value;showReview()}};$('refreshReview').onclick=async()=>{await refreshRecords();showReview()};qa('.advance-form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const btn=f.querySelector('button');btn.disabled=true;if(await ticketAction(f.dataset.id,'advance',{queue:reviewQueue,note:f.querySelector('textarea').value}))showReview();else btn.disabled=false});qa('[data-escalate]').forEach(b=>b.onclick=async()=>{if(await ticketAction(b.dataset.escalate,'escalate',{queue:reviewQueue}))showReview()});bindTicketActions()
 }
 function reviewHTML(t){const next=statuses[statuses.indexOf(t.status)+1];return '<article class="concern-ticket"><div class="ticket-top"><div><div class="ticket-meta">'+esc(t.id)+' · '+esc(t.category)+'</div><h3>'+esc(t.title)+'</h3></div><div class="badge-row">'+priorityBadge(t)+'<span class="status">'+esc(t.status)+'</span></div></div>'+timeline(t)+'<p class="ticket-description">'+esc(t.description)+'</p><div class="ticket-details"><div><strong>Reporter</strong>'+esc(t.mode==='anonymous'?'Anonymous':t.name)+'</div><div><strong>Deadline</strong>'+esc(fmtDate(t.dueAt))+'</div><div><strong>Route</strong>'+esc(t.route)+'</div><div><strong>Evidence</strong>'+esc(t.proof?'Proof uploaded':'Not provided')+'</div></div>'+historyHTML(t)+threadHTML(t,true)+(next?'<form class="advance-form" data-id="'+esc(t.id)+'"><label>Action note *</label><textarea required maxlength="1200" placeholder="Document a fictional review response"></textarea><button class="primary" type="submit">Mark '+esc(next)+'</button></form>':'')+(!t.escalated&&t.status!=='Resolved'?'<button class="small-btn escalate-button" type="button" data-escalate="'+esc(t.id)+'">Escalate to independent review</button>':'')+'</article>'}
-function showAnalytics(){$('portalTitle').textContent='Admin insights simulation';const tickets=allTickets(),active=tickets.filter(t=>!t.withdrawn&&t.status!=='Resolved'),resolved=tickets.filter(t=>t.status==='Resolved'&&!t.withdrawn),urgent=active.filter(t=>t.priority==='Urgent'),rating=tickets.filter(t=>t.feedback).map(t=>t.feedback.rating),byCategory={};for(const t of tickets){byCategory[t.category]=(byCategory[t.category]||0)+1}const sorted=Object.entries(byCategory).sort((a,b)=>b[1]-a[1]);const max=Math.max(1,...sorted.map(x=>x[1]));
-$('portalContent').innerHTML='<div class="local-label">Local analytics simulation. Counts describe only fictional reports accessible in your signed-in workspace.</div><div class="insight-stats">'+[['Total concerns',tickets.length],['Open',active.length],['Resolved',resolved.length],['Urgent open',urgent.length],['Escalated',tickets.filter(t=>t.escalated).length],['Feedback avg.',rating.length?(rating.reduce((a,b)=>a+b,0)/rating.length).toFixed(1)+'/5':'—']].map(([l,n])=>'<div class="stat"><strong>'+esc(n)+'</strong><span>'+l+'</span></div>').join('')+'</div><div class="wizard-card"><h2>Reports by category</h2>'+ (sorted.length?sorted.map(([l,n])=>'<div class="bar-row"><div class="bar-label"><strong>'+esc(l)+'</strong><span>'+n+'</span></div><div class="bar-track"><div style="width:'+n/max*100+'%"></div></div></div>').join(''):'<p class="muted">Submit a fictional concern to see trends.</p>')+'</div>'}
+function showAnalytics(){
+  $('portalTitle').textContent='Workspace insights';
+  $('portalContent').innerHTML='<div class="local-label">Private demo analytics. These totals cover only concerns accessible in your current workspace, not the whole college.</div>'+
+    '<section class="wizard-card insight-filter-card"><div class="review-heading"><div><h2>Concern performance</h2><p class="muted">Filter by submission date and complaint type.</p></div><button class="small-btn" id="exportInsights" type="button" disabled>Download CSV</button></div>'+
+    '<div class="insight-filters"><div><label for="insightDays">Reporting period</label><select id="insightDays"><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>'+
+    '<div><label for="insightType">Complaint type</label><select id="insightType"><option value="all">All complaints</option><option value="common">Common complaints</option><option value="department">Department complaints</option></select></div>'+
+    '<button class="small-btn" id="refreshInsights" type="button">Refresh</button></div><p class="hint" id="insightMessage" role="status"></p></section><div id="insightResult" class="insight-result" aria-live="polite"></div>';
+  const result=$('insightResult'), message=$('insightMessage'), button=$('exportInsights');
+  let token=0, readyQuery='';
+  const isCurrent=n=>Boolean(user)&&portalView==='analytics'&&result.isConnected&&token===n;
+  const query=()=>new URLSearchParams({days:$('insightDays').value,type:$('insightType').value}).toString();
+  async function load(){
+    const n=++token, params=query();
+    readyQuery=''; button.disabled=true; result.replaceChildren();
+    message.textContent='Loading insights…'; result.setAttribute('aria-busy','true');
+    try{
+      const report=await requestApi('/api/insights?'+params);
+      if(!isCurrent(n))return;
+      renderInsights(report,result);
+      readyQuery=params; button.disabled=false;
+      message.textContent='Updated '+fmtDate(report.as_of);
+    }catch(err){
+      if(isCurrent(n))message.textContent=err.message;
+    }finally{
+      if(isCurrent(n))result.setAttribute('aria-busy','false');
+    }
+  }
+  $('insightDays').onchange=load;
+  $('insightType').onchange=load;
+  $('refreshInsights').onclick=load;
+  button.onclick=async()=>{
+    if(!readyQuery)return;
+    const n=token, params=readyQuery;
+    button.disabled=true;
+    try{
+      const response=await fetch('/api/insights/export?'+params,{cache:'no-store',credentials:'same-origin'});
+      if(!response.ok||!response.headers.get('content-type')?.includes('text/csv'))throw new Error('Could not export insights. Please sign in or refresh the report.');
+      const blob=await response.blob();
+      if(!isCurrent(n))return;
+      const url=URL.createObjectURL(blob), link=document.createElement('a');
+      link.href=url;link.download='hearmeout-insights.csv';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      message.textContent='CSV downloaded. It contains aggregate counts and metrics only.';
+    }catch(err){
+      if(isCurrent(n))message.textContent=err.message;
+    }finally{
+      if(isCurrent(n))button.disabled=false;
+    }
+  };
+  load();
+}
+function renderInsights(report,container){
+  const m=report.metrics;
+  const stat=(label,value,detail='')=>'<div class="stat insight-stat"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>';
+  const bars=(heading,rows,empty='No concerns in this period.')=>{
+    const max=Math.max(1,...rows.map(row=>row.count));
+    return '<section class="wizard-card insight-panel"><h2>'+esc(heading)+'</h2>'+
+      (rows.length?rows.map(row=>'<div class="bar-row"><div class="bar-label"><strong>'+esc(row.label)+'</strong><span>'+esc(row.count)+'</span></div><div class="bar-track" aria-hidden="true"><div style="width:'+(row.count/max*100)+'%"></div></div></div>').join(''):'<p class="muted">'+esc(empty)+'</p>')+'</section>';
+  };
+  container.innerHTML='<div class="insight-stats insight-kpis">'+
+    stat('Total concerns',m.total)+stat('Open',m.open)+stat('Resolved',m.resolved)+stat('Withdrawn',m.withdrawn)+
+    stat('Resolution rate',m.resolution_rate===null?'—':m.resolution_rate+'%','Excludes withdrawn reports')+
+    stat('Avg. resolution time',m.average_resolution_hours===null?'—':m.average_resolution_hours+' h',m.resolution_time_sample+' resolved with history')+
+    stat('Urgent open',m.urgent_open)+stat('Overdue awaiting review',m.overdue_awaiting_review)+
+    stat('Escalated',m.escalated)+stat('Feedback average',m.average_feedback===null?'—':m.average_feedback+'/5')+
+    '</div>'+(m.total===0?'<p class="local-label">No reports match these filters. Try another period or complaint type.</p>':'')+
+    '<div class="insight-panels">'+bars('Status breakdown',report.by_status)+bars('Priority breakdown',report.by_priority)+
+    bars('Reports by category',report.by_category)+bars('Monthly submissions (UTC)',report.by_month)+'</div>';
+}
 function showNotifications(){$('portalTitle').textContent='Notifications';const relevant=allTickets().filter(t=>t.owner===user?.email||t.id===lastReference);const events=relevant.flatMap(t=>(t.history||[]).map(h=>({...h,id:t.id,title:t.title}))).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));$('portalContent').innerHTML='<div class="wizard-card"><div class="review-heading"><div><h2>Updates to your concerns</h2><p class="muted">In-app updates only. No email or push notifications are sent.</p></div><button class="small-btn" id="refreshNotifications" type="button">Refresh</button></div>'+(events.length?events.map(e=>'<button type="button" class="notification-row" data-ref="'+esc(e.id)+'"><span class="notification-icon">≋</span><span><strong>'+esc(e.text)+'</strong><small>'+esc(e.id)+' · '+esc(fmtDate(e.at))+'</small></span></button>').join(''):'<p class="muted">No updates yet. For anonymous complaints, enter the reference in Track Concern.</p>')+'</div>';$('refreshNotifications').onclick=async()=>{await refreshRecords();showNotifications()};qa('[data-ref]').forEach(b=>b.onclick=()=>{trackingBack='home';trackingTab='lookup';render('track');$('ticketSearch').value=b.dataset.ref;lookupTicket()})}
